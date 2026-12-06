@@ -182,6 +182,8 @@ d'un palier au suivant (évolution 10638 : 83,3 % puis 80,7 % ; tirage 10468 : 4
 
 - **Élagage** : 608 tentatives, 254 acceptées, 687 instructions retirées, 8 241
   évaluations supplémentaires (non facturées).
+- **Dépense égale par la dépense cumulée, et taille du code contre progression** : voir
+  [Analyses exploratoires](#analyses-exploratoires-ajout-du-6-décembre-2026) en fin de fiche.
 - **Propositions invalides à l'entraînement** : évolution 4 157 / 32 616 (12,7 %), tirage
   4 313 / 32 616 (13,2 %).
 
@@ -212,3 +214,91 @@ d'un palier au suivant (évolution 10638 : 83,3 % puis 80,7 % ; tirage 10468 : 4
 - Le réglage du moteur a été choisi sur Gemini.
 - L'élagage fait des évaluations supplémentaires sur l'entraînement, gratuites en appels
   au modèle mais pas en calcul.
+
+## Analyses exploratoires (ajout du 6 décembre 2026)
+
+**Tout ce qui suit est exploratoire.** Aucune de ces analyses n'était fixée par le
+protocole : elles ont été choisies après lecture des résultats, sur les mêmes données
+(`results_glm_h3/`, commit `41029bc`), sans nouveau run. Les p-valeurs sont données à
+titre descriptif, sans valeur de test, et ne modifient aucun verdict ci-dessus. Script :
+`python scripts/analysis/glm_h3_exploratoire.py`.
+
+### A. Point de dépense égale défini par la dépense cumulée
+
+L'évolution est arrêtée au dernier appel où sa dépense cumulée (tokens réellement
+consommés, appel par appel, au tarif de Relace) ne dépasse pas celle du tirage complet à
+1 359 appels. Deux variantes :
+
+- **A1, dépense moyenne** : même arrêt pour toutes les seeds, calculé sur la dépense
+  moyenne par run. Un run de tirage coûte 0,1093 $ ; l'évolution atteint cette dépense à
+  **528 appels** (0,1092 $). À `k*` = 393, elle n'en a dépensé que 0,0718 $, soit 66 %.
+- **A2, seed par seed** : chaque seed d'évolution est arrêtée à la dépense du tirage de la
+  même seed. Arrêt médian à 552 appels, de 354 (10621) à 841 (10706).
+
+| Point de dépense égale | Évolution (médiane) | Tirage à 1 359 | Écart médian | Seeds gagnées / perdues | p (descriptif) |
+|---|---|---|---|---|---|
+| `k*` = 393, coût moyen par appel (protocole, rappel) | 58,7 % | 42,5 % | +13,5 | 19 / 5 | 0,0065 |
+| A1 : 528, dépense cumulée moyenne | 62,2 % | 42,5 % | +17,7 | 20 / 3 (1 égalité) | 0,0001 |
+| A2 : par seed, dépense cumulée | 62,6 % | 42,5 % | +17,7 | 21 / 2 (1 égalité) | 0,0001 |
+
+Validation, Wilcoxon signé apparié, bilatéral, exact. **Lecture exploratoire** : défini par
+la dépense cumulée, le point de dépense égale passe de 393 à environ 530 appels, et
+l'avance de l'évolution à dépense égale passe de 13,5 à 17,7 points. Cela confirme que le
+test H2 du protocole était défavorable à l'évolution. La recommandation reste celle des
+« Conséquences pour la suite » : fixer cette définition **avant** un prochain protocole.
+
+### B. La progression de l'évolution ralentit-elle quand le code du champion grossit ?
+
+Méthode : fenêtres de 85 appels (85–170, …, 1 275–1 359 ; 15 fenêtres). Pour chaque seed
+et chaque fenêtre : taille du champion au début (caractères de `logic_code`), son effet à
+l'entraînement (le niveau), et le gain d'effet à l'entraînement pendant la fenêtre.
+L'entraînement est utilisé parce que c'est sur lui que le champion est choisi.
+
+**Médianes sur 24 seeds (bras évolution)**
+
+| Appels | 85 | 170 | 344 | 680 | 1 020 | 1 359 |
+|---|---|---|---|---|---|---|
+| Taille du champion, évolution (car.) | 2 446 | 3 280 | 4 750 | 7 060 | 8 364 | 9 120 |
+| Taille du champion, tirage (car.) | 2 499 | 2 418 | 2 213 | 2 256 | 2 180 | 2 101 |
+| Effet à l'entraînement, évolution | 29,0 % | 51,2 % | 59,7 % | 64,3 % | 68,1 % | 71,4 % |
+
+Le gain médian par fenêtre tombe de 8,3 points (85–170) à 0,5 (340–425), puis à 0 dès
+510–595. À partir de 595 appels, 16 à 20 seeds sur 24 ne gagnent rien dans une fenêtre
+donnée, et le gain moyen reste entre 0,2 et 1,5 point. Taille et ralentissement vont donc
+ensemble dans le temps. La question est de savoir si la taille explique le ralentissement
+au-delà de ce qu'expliquent le niveau atteint et le temps écoulé.
+
+**B1, dans chaque seed** (corrélation de Spearman entre la taille au début de la fenêtre
+et le gain, sur les 15 fenêtres) :
+
+- **Brute** : négative dans 22 seeds sur 24, médiane −0,51 (p < 0,0001 contre 0).
+- **Partielle, après avoir retiré le niveau et le rang de la fenêtre** : médiane +0,00,
+  négative dans 11 seeds sur 23 (p = 0,92). Pour la seed 10672, la corrélation partielle
+  n'est pas calculable.
+
+**B2, entre seeds, au même moment** (taille du champion à 344 ou à 680 appels contre gain
+jusqu'à 1 359 ; p par permutation) :
+
+| Moment | Taille / gain à l'entraînement | Partielle, niveau retiré | Taille / gain en validation | Partielle, niveau retiré | Niveau / gain à l'entraînement |
+|---|---|---|---|---|---|
+| 344 appels | −0,21 (p = 0,33) | +0,11 (p = 0,61) | −0,15 (p = 0,49) | +0,17 (p = 0,42) | −0,83 |
+| 680 appels | −0,27 (p = 0,21) | −0,16 (p = 0,47) | −0,31 (p = 0,14) | −0,22 (p = 0,30) | −0,68 |
+
+**Lecture exploratoire** : ces données ne montrent pas que la taille du code freine la
+progression. Le ralentissement s'explique au moins aussi bien par le niveau déjà atteint
+(corrélation −0,83 entre niveau à 344 appels et gain ultérieur). Une fois le niveau et le
+temps retirés, il ne reste pas de lien visible entre taille et gain, ni dans une seed, ni
+entre seeds. L'hypothèse de l'observation 2 reste donc ni démontrée ni réfutée :
+
+- Dans une seed, la taille croît presque avec le temps : après le retrait du rang de la
+  fenêtre, il reste peu de variation pour juger.
+- Les gains sont surtout nuls après 595 appels : beaucoup d'ex aequo, peu de signal.
+- 24 seeds, 15 fenêtres corrélées entre elles, un seul modèle.
+- Ce qui la trancherait est une manipulation, pas une corrélation : par exemple deux bras
+  qui ne diffèrent que par la taille du code (élagage fort ou prompt qui remplace au lieu
+  d'ajouter), comparés sur les mêmes seeds. Ce n'est pas prévu dans ce projet (phase
+  close), mais peut servir au projet de grille.
+
+Seule conséquence pratique solide : le grossissement fait **monter le coût** d'un appel
+d'évolution (tableau « Coût par appel selon le rang »), ce qui pèse sur H2. Qu'il freine
+aussi la progression n'est pas montré.
