@@ -9,6 +9,10 @@ La grille fera l'objet d'un projet séparé, qui reprend les questions ouvertes 
 synthèse. La suite de cette fiche est l'état au moment de la clôture, gardé pour mémoire :
 la liste « À faire ensuite » n'est plus suivie.
 
+**6 décembre 2026 : clôture définitive.** Deux analyses exploratoires sur les données de
+GLM H3 (dépense cumulée, taille du code) ont été ajoutées à la synthèse, sans nouveau run.
+Plus aucun travail n'est prévu sur ce dépôt.
+
 ---
 
 État au 18 novembre 2026 au soir, branche `weibull-benchmark`. Cette fiche sert à reprendre

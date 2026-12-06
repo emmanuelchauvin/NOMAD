@@ -80,10 +80,30 @@ Courbes médianes en validation à 1 359 appels :
 - Les relances de l'évolution sont des propositions fraîches : le bras d'évolution
   contient une part de tirage.
 - `k*` repose sur le coût moyen par appel. C'est défavorable à l'évolution, dont le coût
-  par appel croît au fil du run.
+  par appel croît au fil du run. Sur GLM H3, défini après coup par la dépense cumulée, le
+  point de dépense égale passe de 393 à 528 appels et l'avance de 13,5 à 17,7 points
+  (20 seeds gagnées sur 24, contre 19) : voir ci-dessous.
 - L'élagage fait des évaluations supplémentaires, gratuites en appels mais pas en calcul.
 - Pas de comparaison avec l'état de l'art publié (FunSearch, EoH, ReEvo) : instances et
   mesure différentes.
+
+## Analyses exploratoires (ajout du 6 décembre 2026)
+
+Faites après la clôture, sur les données de GLM H3, sans nouveau run. Choisies après
+lecture des résultats : **exploratoires, sans valeur de test**, elles ne changent aucun
+verdict ci-dessus. Détail : [RESULTATS_GLM_H3.md](RESULTATS_GLM_H3.md#analyses-exploratoires-ajout-du-6-décembre-2026).
+
+- **Dépense égale par la dépense cumulée.** L'évolution atteint la dépense d'un tirage
+  complet (0,109 $) à 528 appels en moyenne, 552 en médiane seed par seed, contre 393
+  avec le coût moyen par appel. À ce point, elle gagne 20 seeds sur 24 (21 par seed) avec
+  un écart médian de +17,7 points, contre 19 seeds et +13,5 points à 393. H2 tient donc
+  avec plus de marge quand la dépense est comptée au plus juste.
+- **Taille du code et progression.** Le code du champion grossit et la progression
+  ralentit en même temps, mais le ralentissement s'explique aussi bien par le niveau déjà
+  atteint. Une fois niveau et temps retirés, il ne reste aucun lien visible entre taille
+  et gain (corrélation partielle médiane 0,00 dans les seeds ; rien de net entre seeds).
+  Que le grossissement freine l'évolution n'est ni montré ni réfuté. Seul effet établi :
+  il fait tripler le coût d'un appel.
 
 ## Coût
 
@@ -101,6 +121,10 @@ ils sont comptés dans les fiches. Dont 86 $ pour la courbe Gemini, et 12 $ pour
   de mutation demande d'ajouter des termes après un succès. Pistes : préférer le plus
   court à score égal, prompt qui remplace au lieu d'ajouter. L'élagage profond retire un
   tiers du code sans perte, mais il est trop lent pour le moteur
-  (`MESURE_ELAGAGE_FORT.md` sur `ast-croisement`).
+  (`MESURE_ELAGAGE_FORT.md` sur `ast-croisement`). Les corrélations ne permettent pas de
+  dire si la taille freine la progression : il faudrait deux bras qui ne diffèrent que par
+  la taille du code, sur les mêmes seeds.
+- **Point de dépense égale** : le définir par la dépense cumulée, et le fixer avant
+  exécution.
 - **Îles contre une seule population**, autres problèmes (l'ordonnancement est à refaire),
   autres modèles.
